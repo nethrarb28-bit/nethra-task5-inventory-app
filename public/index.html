@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StockPulse — Full-Stack Inventory Manager</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #090d16; color: #e2e8f0; padding: 24px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.55rem; color: #f8fafc; }
+    .subtitle { color: #94a3b8; font-size: 0.88rem; margin-top: 4px; }
+    .pill { background: #131c31; border: 1px solid #26334d; color: #93c5fd; padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; text-decoration: none; }
+    .pill:hover { border-color: #60a5fa; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 16px; }
+    .stat-label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: #f8fafc; margin-top: 6px; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    h2 { margin: 0; font-size: 1.08rem; color: #f1f5f9; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; margin-bottom: 14px; }
+    @media (max-width: 760px) { .filter-grid { grid-template-columns: 1fr; } }
+    input, select, button {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid #334155;
+      background: #0b1220; color: #f8fafc; font-size: 0.92rem; width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: #3b82f6; }
+    button { cursor: pointer; background: #2563eb; border: none; font-weight: 600; transition: background 0.15s; }
+    button:hover:not(:disabled) { background: #1d4ed8; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: #1e293b; border: 1px solid #334155; }
+    button.secondary:hover:not(:disabled) { background: #334155; }
+    button.danger { background: #b91c1c; }
+    button.danger:hover:not(:disabled) { background: #991b1b; }
+    .btn-sm { width: auto; padding: 6px 10px; font-size: 0.82rem; }
+    .banner { padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.9rem; display: none; }
+    .banner.error { display: block; background: rgba(185, 28, 28, 0.2); border: 1px solid #ef4444; color: #fca5a5; }
+    .banner.success { display: block; background: rgba(21, 128, 61, 0.2); border: 1px solid #22c55e; color: #86efac; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid #1f2937; }
+    th { color: #94a3b8; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(30, 41, 59, 0.35); }
+    .status-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .in_stock { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .low_stock { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .out_of_stock { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }
+    .page-controls { display: flex; gap: 8px; align-items: center; }
+    .loading-box { text-align: center; padding: 28px; color: #93c5fd; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>StockPulse Inventory Manager</h1>
+        <div class="subtitle">YR NOVATECH Task 5 • Full-Stack CRUD with SQLite Persistence, Search, Filters & Pagination</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <span class="pill">SQLite Persisted</span>
+        <a class="pill" href="/api" target="_blank">GET /api</a>
+        <a class="pill" href="/api-docs" target="_blank">GET /api-docs</a>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="stat-label">Total SKUs</div>
+        <div class="stat-value" id="statSkus">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Units in Stock</div>
+        <div class="stat-value" id="statUnits">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Inventory Valuation</div>
+        <div class="stat-value" id="statValue">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Low / Out of Stock Alerts</div>
+        <div class="stat-value" id="statAlerts">—</div>
+      </div>
+    </div>
+
+    <div id="feedbackBanner" class="banner"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 id="formHeading">Add New Inventory Item</h2>
+        <button type="button" id="cancelEditBtn" class="secondary btn-sm" style="display:none;" onclick="resetForm()">Cancel Edit</button>
+      </div>
+      <form id="itemForm">
+        <input type="hidden" id="editItemId" />
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input id="sku" type="text" placeholder="SKU (e.g., SKU-1011)" required />
+          <input id="name" type="text" placeholder="Product Name" required />
+          <input id="category" type="text" placeholder="Category (e.g., Electronics)" required />
+          <input id="quantity" type="number" min="0" step="1" placeholder="Quantity" required />
+          <input id="price" type="number" min="0" step="0.01" placeholder="Unit Price ($)" required />
+        </div>
+        <div class="form-grid">
+          <input id="notes" type="text" placeholder="Notes / Warehouse location (optional)" />
+          <button type="submit" id="submitBtn">Save Item</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Inventory Catalog</h2>
+        <button type="button" class="secondary btn-sm" onclick="fetchItems()">Refresh</button>
+      </div>
+
+      <div class="filter-grid">
+        <input id="searchInput" type="text" placeholder="Search by SKU, product name, or notes..." oninput="onFilterChange()" />
+        <select id="categoryFilter" onchange="onFilterChange()">
+          <option value="">All Categories</option>
+        </select>
+        <select id="statusFilter" onchange="onFilterChange()">
+          <option value="">All Statuses</option>
+          <option value="in_stock">In Stock</option>
+          <option value="low_stock">Low Stock</option>
+          <option value="out_of_stock">Out of Stock</option>
+        </select>
+        <button type="button" class="secondary btn-sm" onclick="clearFilters()">Reset Filters</button>
+      </div>
+
+      <div id="loadingIndicator" class="loading-box" style="display:none;">Loading inventory records...</div>
+
+      <div class="table-wrap" id="tableContainer">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th>
+              <th>Item Name</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="itemsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination">
+        <div class="subtitle" id="paginationInfo">Page 1 of 1</div>
+        <div class="page-controls">
+          <button type="button" id="prevPageBtn" class="secondary btn-sm" onclick="changePage(-1)">Previous</button>
+          <button type="button" id="nextPageBtn" class="secondary btn-sm" onclick="changePage(1)">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentPage = 1;
+    const pageSize = 5;
+    let searchTimer = null;
+
+    function showBanner(type, msg) {
+      const el = document.getElementById('feedbackBanner');
+      el.className = `banner ${type}`;
+      el.textContent = msg;
+      if (type === 'success') {
+        setTimeout(() => { el.className = 'banner'; }, 3500);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatStatus(status) {
+      const labels = {
+        in_stock: 'In Stock',
+        low_stock: 'Low Stock',
+        out_of_stock: 'Out of Stock'
+      };
+      return labels[status] || status;
+    }
+
+    function onFilterChange() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentPage = 1;
+        fetchItems();
+      }, 220);
+    }
+
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('categoryFilter').value = '';
+      document.getElementById('statusFilter').value = '';
+      currentPage = 1;
+      fetchItems();
+    }
+
+    function changePage(delta) {
+      currentPage = Math.max(1, currentPage + delta);
+      fetchItems();
+    }
+
+    async function fetchItems() {
+      const loader = document.getElementById('loadingIndicator');
+      const tbody = document.getElementById('itemsBody');
+      loader.style.display = 'block';
+
+      try {
+        const params = new URLSearchParams({
+          page: String(currentPage),
+          limit: String(pageSize),
+          search: document.getElementById('searchInput').value.trim(),
+          category: document.getElementById('categoryFilter').value,
+          status: document.getElementById('statusFilter').value
+        });
+
+        const res = await fetch(`/api/items?${params.toString()}`);
+        const payload = await res.json();
+
+        if (!res.ok || !payload.success) {
+          throw new Error(payload.message || `Request failed with status ${res.status}`);
+        }
+
+        // Update summary cards
+        const s = payload.summary || {};
+        document.getElementById('statSkus').textContent = s.totalSkus ?? 0;
+        document.getElementById('statUnits').textContent = s.totalUnits ?? 0;
+        document.getElementById('statValue').textContent = `$${Number(s.totalValue || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById('statAlerts').textContent = s.alertCount ?? 0;
+
+        // Populate category dropdown while preserving selected filter
+        const catSelect = document.getElementById('categoryFilter');
+        const selectedCat = catSelect.value;
+        catSelect.innerHTML = '<option value="">All Categories</option>' +
+          (payload.categories || []).map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        catSelect.value = selectedCat;
+
+        // Render table rows
+        if (!payload.data || payload.data.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:20px;">No inventory items match your search or filter criteria.</td></tr>';
+        } else {
+          tbody.innerHTML = payload.data.map(item => `
+            <tr>
+              <td><strong>${escapeHtml(item.sku)}</strong></td>
+              <td>
+                <div>${escapeHtml(item.name)}</div>
+                <div class="subtitle">${escapeHtml(item.notes || '')}</div>
+              </td>
+              <td>${escapeHtml(item.category)}</td>
+              <td>${item.quantity}</td>
+              <td>$${Number(item.price).toFixed(2)}</td>
+              <td><span class="status-badge ${escapeHtml(item.status)}">${formatStatus(item.status)}</span></td>
+              <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="secondary btn-sm" onclick="adjustStock(${item.id}, ${item.quantity + 1})">+1</button>
+                  <button type="button" class="secondary btn-sm" onclick="adjustStock(${item.id}, ${Math.max(0, item.quantity - 1)})">-1</button>
+                  <button type="button" class="secondary btn-sm" onclick='startEdit(${JSON.stringify(item)})'>Edit</button>
+                  <button type="button" class="danger btn-sm" onclick="deleteItem(${item.id}, '${escapeHtml(item.sku)}')">Delete</button>
+                </div>
+              </td>
+            </tr>
+          `).join('');
+        }
+
+        // Update pagination state
+        const p = payload.pagination;
+        currentPage = p.page;
+        document.getElementById('paginationInfo').textContent =
+          `Showing page ${p.page} of ${p.totalPages} (${p.totalItems} total items)`;
+        document.getElementById('prevPageBtn').disabled = !p.hasPrev;
+        document.getElementById('nextPageBtn').disabled = !p.hasNext;
+      } catch (err) {
+        showBanner('error', err.message || 'Failed to load inventory items.');
+      } finally {
+        loader.style.display = 'none';
+      }
+    }
+
+    function startEdit(item) {
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('sku').value = item.sku;
+      document.getElementById('name').value = item.name;
+      document.getElementById('category').value = item.category;
+      document.getElementById('quantity').value = item.quantity;
+      document.getElementById('price').value = item.price;
+      document.getElementById('notes').value = item.notes || '';
+      document.getElementById('formHeading').textContent = `Edit Item #${item.id} (${item.sku})`;
+      document.getElementById('submitBtn').textContent = 'Update Item';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      document.getElementById('itemForm').reset();
+      document.getElementById('editItemId').value = '';
+      document.getElementById('formHeading').textContent = 'Add New Inventory Item';
+      document.getElementById('submitBtn').textContent = 'Save Item';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+    }
+
+    document.getElementById('itemForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+
+      const id = document.getElementById('editItemId').value;
+      const body = {
+        sku: document.getElementById('sku').value,
+        name: document.getElementById('name').value,
+        category: document.getElementById('category').value,
+        quantity: Number(document.getElementById('quantity').value),
+        price: Number(document.getElementById('price').value),
+        notes: document.getElementById('notes').value
+      };
+
+      try {
+        const res = await fetch(id ? `/api/items/${id}` : '/api/items', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+          const detail = payload.errors ? payload.errors.join(' ') : payload.message;
+          throw new Error(detail || 'Unable to save item.');
+        }
+
+        showBanner('success', payload.message);
+        resetForm();
+        fetchItems();
+      } catch (err) {
+        showBanner('error', err.message);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    async function adjustStock(id, newQty) {
+      try {
+        const res = await fetch(`/api/items/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity: newQty })
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+          throw new Error(payload.message || 'Stock update failed.');
+        }
+        showBanner('success', `Stock updated to ${newQty} units.`);
+        fetchItems();
+      } catch (err) {
+        showBanner('error', err.message);
+      }
+    }
+
+    async function deleteItem(id, sku) {
+      try {
+        const res = await fetch(`/api/items/${id}`, { method: 'DELETE' });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+          throw new Error(payload.message || 'Delete failed.');
+        }
+        showBanner('success', `Deleted ${sku}.`);
+        fetchItems();
+      } catch (err) {
+        showBanner('error', err.message);
+      }
+    }
+
+    fetchItems();
+  </script>
+</body>
+</html>

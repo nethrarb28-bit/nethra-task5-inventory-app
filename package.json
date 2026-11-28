@@ -1,0 +1,13 @@
+{
+  "name": "nethra-task5-inventory-manager",
+  "version": "1.0.0",
+  "description": "YR NOVATECH Task 5 - Full-Stack Inventory Management CRUD Application with SQLite, Search/Filter, and Pagination",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "sql.js": "^1.11.0"
+  }
+}
